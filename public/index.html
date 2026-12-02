@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10131b">
+<title>Расписание 7А — МБОУ СОШ №8</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1017;--panel:#171c27;--line:#2a3344;--text:#f1f4fa;--muted:#9ba8bb;--accent:#8b9cff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#1a2340 0,#0d1017 48%);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;min-height:100vh}
+.wrap{width:min(920px,100%);margin:0 auto;padding:26px 16px 48px}
+header{margin-bottom:22px}.eyebrow{font-size:12px;letter-spacing:.13em;text-transform:uppercase;color:var(--accent);font-weight:750}
+h1{font-size:clamp(27px,6vw,38px);line-height:1.12;margin:7px 0 8px}.sub{color:var(--muted);margin:0}
+.status{margin-top:10px;font-size:13px;color:var(--muted)}.status.error{color:#ffaaaa}
+.editorbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 12px}
+.btn{border:1px solid #465574;background:#26334d;color:#fff;padding:11px 15px;border-radius:12px;font-weight:700;font-size:14px;cursor:pointer}
+.btn.primary{background:#6678ed;border-color:#6678ed}.btn:disabled{opacity:.55;cursor:wait}
+.hint{color:var(--muted);font-size:13px;margin:6px 0 14px}
+.days{display:grid;grid-template-columns:1fr;gap:13px}
+.day{background:linear-gradient(145deg,var(--panel),#141a25);border:1px solid var(--line);border-radius:17px;overflow:hidden}
+.day-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid var(--line);background:#1b2230}
+.day h2{font-size:18px;margin:0}.day-count{font-size:12px;color:var(--muted)}
+.lesson{display:grid;grid-template-columns:48px 112px 1fr;gap:12px;align-items:start;padding:13px 16px;border-bottom:1px solid rgba(255,255,255,.055)}
+.lesson:last-child{border-bottom:0}.num{width:34px;height:34px;border-radius:10px;background:#27314a;color:#cbd3ff;display:grid;place-items:center;font-weight:750}
+.time{font-size:13px;color:var(--muted);padding-top:7px;font-variant-numeric:tabular-nums}
+.subject{white-space:pre-line;font-weight:600;overflow-wrap:anywhere}.empty{padding:18px 16px;color:var(--muted);font-size:14px}
+.lesson.cancelled{opacity:.72;background:rgba(255,85,85,.07)}.lesson.cancelled .subject{text-decoration:line-through;color:#ff9b9b}
+.editbox{grid-column:1/-1;display:grid;gap:8px;margin:4px 0 2px}
+.editbox textarea{width:100%;min-height:62px;resize:vertical;border:1px solid #465574;border-radius:10px;background:#101722;color:#fff;padding:10px;font:14px/1.4 system-ui}
+.editbox label{display:flex;gap:8px;align-items:center;color:#ffb1b1;margin:0}.editbox input{width:18px;height:18px}
+.lesson.editing{grid-template-columns:38px 92px 1fr}
+footer{color:#7f8ba0;font-size:12px;text-align:center;margin:22px 0 0}
+@media(min-width:700px){.days{grid-template-columns:1fr 1fr}.day:last-child{grid-column:1/-1}.lesson{grid-template-columns:42px 102px 1fr;gap:10px;padding:12px 13px}}
+@media(max-width:520px){.wrap{padding:20px 11px 36px}.lesson{grid-template-columns:34px 84px 1fr;gap:8px;padding:12px 10px}.num{width:30px;height:30px}.time{font-size:12px}.subject{font-size:14px}.editorbar .btn{flex:1}.lesson.editing{grid-template-columns:32px 76px 1fr}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header>
+  <div class="eyebrow">МБОУ СОШ № 8 · 7А класс</div>
+  <h1>Расписание уроков</h1>
+  <p class="sub">Понедельник — пятница · вторая смена</p>
+  <div class="status" id="status">Загружаю расписание с сайта школы…</div>
+</header>
+<div class="editorbar">
+  <button class="btn" id="editToggle">✏️ Редактировать</button>
+  <button class="btn primary" id="saveBtn" hidden>💾 Сохранить изменения</button>
+  <button class="btn" id="backupBtn" hidden>⬇️ Скачать резервную копию</button>
+</div>
+<p class="hint" id="editHint" hidden>Измени предмет или отметь отмену урока. Нажми «Сохранить изменения», чтобы правки появились у всех посетителей сайта.</p>
+<section class="days" id="schedule" aria-live="polite"></section>
+<footer>Данные берутся с официального сайта школы. Суббота не отображается.</footer>
+</main>
+<script>
+const fallbackTimetable = [{"num":"1","time":"10:50–11:35","days":{"Понедельник":"Группа 1: Технология · Технология · Буров С.А.\nГруппа 2: Технология · Технология · Морозова О.Б."}},{"num":"2","time":"11:45–12:30","days":{"Понедельник":"Алгебра\nкаб. 7 · Образцова Е.Н.","Среда":"ИИ\nкаб. Актовый зал · Стулова Т.А.","Четверг":"Англиский язык 2 гр\nкаб. 10 · Курзанова С.Н.","Пятница":"Группа 1: Технология · Технология · Буров С.А.\nГруппа 2: Технология · Технология · Морозова О.Б."}},{"num":"3","time":"12:40–13:25","days":{"Понедельник":"Музыка\nкаб. Актовый зал · Кудряшова В.И.","Вторник":"Геометрия\nкаб. 7 · Образцова Е.Н.","Среда":"Алгебра\nкаб. 7 · Образцова Е.Н.","Четверг":"Геометрия\nкаб. 7 · Образцова Е.Н.","Пятница":"Группа 2: Информатика · Точка роста · Трепов Р.М.\nГруппа 1: Англ язык · Технология обж · Воробьева В.В."}},{"num":"4","time":"13:35–14:20","days":{"Понедельник":"Группа 1: Англиский язык · 10 · Курзанова С.Н.\nГруппа 2: Англиский язык · 16 · Воробьева В.В.","Вторник":"Группа 1: Информатика · Точка роста · Трепов Р.М.\nГруппа 2: Англ яз · 16 · Курзанова С.Н.","Среда":"География\nкаб. 13 · Морозова С.Н.","Четверг":"Изобразительное искусство\nкаб. Технология · Козьякова К.Н.","Пятница":"Физика\nкаб. 12 · Кукушкина Н.К."}},{"num":"5","time":"14:25–15:10","days":{"Понедельник":"Вероятность и статистика\nкаб. 7 · Образцова Е.Н.","Вторник":"Физическая культура\nкаб. Спортивный зал · Замостьев С.А.","Среда":"История\nкаб. 10 · Хлопкова Н.Ж.","Четверг":"Русский язык\nкаб. 5 · Мушинская Е.А.","Пятница":"Русский язык\nкаб. 5 · Мушинская Е.А."}},{"num":"6","time":"15:20–16:05","days":{"Понедельник":"Группа 2: Информатика · Точка роста · Трепов Р.М.\nГруппа 1: Англ яз · 10 · Воробьева В.В.","Вторник":"Русский язык\nкаб. 5 · Мушинская Е.А.","Среда":"Биология\nкаб. 13 · Градова Н.В.","Четверг":"Русский язык\nкаб. 5 · Мушинская Е.А.","Пятница":"География\nкаб. 13 · Морозова С.Н."}},{"num":"7","time":"16:10–16:55","days":{"Понедельник":"Информатика 1 гр\nкаб. Точка роста · Трепов Р.М.","Вторник":"Литература\nкаб. 5 · Мушинская Е.А.","Среда":"Физическая культура\nкаб. Спортивный зал · Замостьев С.А.","Пятница":"Литература\nкаб. 5 · Мушинская Е.А."}},{"num":"8","time":"17:00–17:45","days":{"Вторник":"Алгебра\nкаб. 7 · Образцова Е.Н.","Среда":"Физика\nкаб. 12 · Кукушкина Н.К."}},{"num":"9","time":"17:50–18:35","days":{}}];
+const weekdays = ["Понедельник","Вторник","Среда","Четверг","Пятница"];
+const scheduleEl = document.getElementById("schedule");
+const statusEl = document.getElementById("status");
+const editToggle = document.getElementById("editToggle");
+const saveBtn = document.getElementById("saveBtn");
+const backupBtn = document.getElementById("backupBtn");
+const editHint = document.getElementById("editHint");
+let timetable = structuredClone(fallbackTimetable);
+let overrides = {};
+let editing = false;
+let adminPassword = "";
+let sourceUpdated = "";
+
+function mergedLessons() {
+  return timetable.map(item => {
+    const days = {...(item.days || {})};
+    for (const day of weekdays) {
+      const value = overrides?.[String(item.num)]?.[day];
+      if (typeof value === "string") {
+        if (value) days[day] = value;
+        else delete days[day];
+      }
+    }
+    return {...item, days};
+  });
+}
+function render() {
+  const lessons = mergedLessons();
+  scheduleEl.replaceChildren();
+  for (const day of weekdays) {
+    const section = document.createElement("article"); section.className = "day";
+    const head = document.createElement("div"); head.className = "day-head";
+    const title = document.createElement("h2"); title.textContent = day;
+    const dayLessons = lessons.filter(x => x.days && x.days[day]);
+    const dayCount = document.createElement("span"); dayCount.className = "day-count";
+    dayCount.textContent = dayLessons.length ? dayLessons.length + " ур." : "нет уроков";
+    head.append(title, dayCount); section.append(head);
+    const rows = editing ? lessons : dayLessons;
+    if (!rows.length) { const empty=document.createElement("div"); empty.className="empty"; empty.textContent="Занятий нет или данные не указаны."; section.append(empty); }
+    for (const item of rows) {
+      const value = item.days?.[day] || "";
+      const row=document.createElement("div"); row.className="lesson"+(editing?" editing":"");
+      const num=document.createElement("div"); num.className="num"; num.textContent=item.num;
+      const time=document.createElement("div"); time.className="time"; time.textContent=item.time;
+      const subject=document.createElement("div"); subject.className="subject";
+      const isCancelled=value.startsWith("[ОТМЕНЕНО]");
+      if(isCancelled) row.classList.add("cancelled");
+      subject.textContent=value?(isCancelled?"УРОК ОТМЕНЁН\n"+value.replace(/^\[ОТМЕНЕНО\]\s*/,""):value):"—";
+      row.append(num,time,subject);
+      if(editing){
+        const edit=document.createElement("div"); edit.className="editbox";
+        const area=document.createElement("textarea");
+        area.placeholder="Предмет, кабинет и учитель (каждая строка отдельно)";
+        area.value=isCancelled?value.replace(/^\[ОТМЕНЕНО\]\s*/,""):value;
+        const lab=document.createElement("label"); const cancel=document.createElement("input");
+        cancel.type="checkbox"; cancel.checked=isCancelled;
+        function updateValue(){
+          const v=area.value.trim();
+          const finalValue=cancel.checked?"[ОТМЕНЕНО] "+v:v;
+          overrides[String(item.num)] ??= {};
+          overrides[String(item.num)][day]=finalValue;
+          subject.textContent=finalValue?(cancel.checked?"УРОК ОТМЕНЁН\n"+v:v):"—";
+          row.classList.toggle("cancelled",cancel.checked);
+        }
+        area.addEventListener("input",updateValue);
+        cancel.addEventListener("change",updateValue);
+        lab.append(cancel,document.createTextNode("Урок отменён"));
+        edit.append(area,lab); row.append(edit);
+      }
+      section.append(row);
+    }
+    scheduleEl.append(section);
+  }
+}
+async function loadSchedule() {
+  if (editing) return; // не затирать несохранённые правки во время редактирования
+  try {
+    const response = await fetch("/.netlify/functions/schedule", {cache:"no-store"});
+    if (!response.ok) throw new Error("Сервер расписания ответил: "+response.status);
+    const data = await response.json();
+    if (!Array.isArray(data.timetable) || !data.timetable.length) throw new Error("Сайт школы не вернул расписание.");
+    timetable = data.timetable;
+    overrides = data.overrides || {};
+    sourceUpdated = data.sourceUpdated || "";
+    statusEl.textContent = "Обновлено с сайта школы"+(sourceUpdated?": "+sourceUpdated:"")+".";
+    statusEl.classList.remove("error");
+    render();
+  } catch (error) {
+    statusEl.textContent = "Не удалось получить свежие данные. Показано последнее встроенное расписание 7А. "+error.message;
+    statusEl.classList.add("error");
+    render();
+  }
+}
+editToggle.addEventListener("click", async () => {
+  if (!editing) {
+    const entered = prompt("Введите пароль для редактирования:");
+    if (entered === null) return;
+    editToggle.disabled = true;
+    try {
+      const response = await fetch("/.netlify/functions/schedule", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({action:"auth",password:entered})
+      });
+      if (!response.ok) throw new Error("Неверный пароль или сервер не настроен.");
+      adminPassword = entered;
+      editing = true;
+    } catch (e) { alert(e.message); }
+    finally { editToggle.disabled = false; }
+  } else {
+    editing = false;
+    adminPassword = "";
+  }
+  editToggle.textContent = editing ? "Готово" : "✏️ Редактировать";
+  saveBtn.hidden = !editing; backupBtn.hidden = !editing; editHint.hidden = !editing;
+  render();
+});
+saveBtn.addEventListener("click", async () => {
+  saveBtn.disabled = true; saveBtn.textContent = "Сохраняю…";
+  try {
+    const response = await fetch("/.netlify/functions/schedule", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"save",password:adminPassword,overrides})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Не удалось сохранить изменения.");
+    statusEl.textContent = "Изменения сохранены. Теперь их видят все посетители сайта.";
+    statusEl.classList.remove("error");
+    alert("Готово! Изменения сохранены на сайте.");
+  } catch (e) { alert(e.message); }
+  finally { saveBtn.disabled=false; saveBtn.textContent="💾 Сохранить изменения"; }
+});
+backupBtn.addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({class:"7А",overrides},null,2)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob); const a=document.createElement("a");
+  a.href=url; a.download="raspisanie-7a-backup.json"; document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+render();
+loadSchedule();
+setInterval(loadSchedule, 5*60*1000);
+</script>
+</body>
+</html>
