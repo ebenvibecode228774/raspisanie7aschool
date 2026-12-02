@@ -1,9 +1,13 @@
 {
-  "name": "raspisanie-7a",
+  "name": "school-8-7a-schedule",
   "version": "1.0.0",
+  "private": true,
   "type": "module",
   "dependencies": {
     "@netlify/blobs": "^8.1.0",
     "cheerio": "^1.0.0"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
